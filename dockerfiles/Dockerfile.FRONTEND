@@ -1,0 +1,37 @@
+# =========================
+# Stage 1: Build React (CRA)
+# =========================
+FROM node:18 AS build-stage
+
+WORKDIR /app
+
+# Install git
+RUN apt-get update && apt-get install -y git && rm -rf /var/lib/apt/lists/*
+
+# Clone your repo
+RUN git clone https://github.com/30523gowtham/finalreviewfront.git
+
+# Switch into repo directory
+WORKDIR /app/finalreviewfront
+
+# Install dependencies
+RUN npm install
+
+# Build React output
+RUN npm run build   # creates /app/finalreviewfront/build/
+
+# =========================
+# Stage 2: Serve with Tomcat
+# =========================
+FROM tomcat:9.0-jdk17-temurin
+
+# Clean default webapps
+RUN rm -rf /usr/local/tomcat/webapps/*
+
+# Copy CRA build into Tomcat context
+COPY --from=build-stage /app/finalreviewfront/build /usr/local/tomcat/webapps/hospital
+
+# Tomcat internal port
+EXPOSE 8080
+
+CMD ["catalina.sh", "run"]
